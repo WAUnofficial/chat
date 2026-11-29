@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Klassenchat">
+<meta name="theme-color" content="#202c33">
+<link rel="apple-touch-icon" id="icon">
+<title>Klassenchat 2627</title>
+<style>
+:root{--bg:#0b141a;--bar:#202c33;--field:#2a3942;--own:#005c4b;--green:#00a884;--text:#e9edef;--muted:#8696a0;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bar);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#app{position:fixed;top:0;left:0;right:0;height:100%;display:flex;flex-direction:column;background:var(--bg)}
+header{display:flex;align-items:center;gap:12px;background:var(--bar);padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left))}
+#me{width:44px;height:44px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:20px;font-weight:600;flex:none}
+.head{min-width:0}
+h1{font-size:17px;font-weight:600}
+#status{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status.typing{color:var(--green)}
+#log{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;padding:12px max(5%,env(safe-area-inset-right)) 12px max(5%,env(safe-area-inset-left));background-image:radial-gradient(#ffffff0a 1.5px,transparent 1.5px);background-size:24px 24px}
+.msg{align-self:flex-start;max-width:min(75%,620px);background:var(--bar);border-radius:10px;padding:6px 10px 4px;box-shadow:0 1px 1px #0005;flex:none}
+.msg.first{margin-top:8px;border-top-left-radius:2px}
+.msg.mine{align-self:flex-end;background:var(--own)}
+.msg.mine.first{border-top-left-radius:10px;border-top-right-radius:2px}
+.name{font-size:13px;font-weight:600}
+.body{white-space:pre-wrap;overflow-wrap:anywhere}
+.time{display:block;text-align:right;font-size:11px;color:#ffffff90}
+.note{align-self:center;flex:none;background:#182229;color:var(--muted);font-size:13px;border-radius:8px;padding:4px 12px;margin:8px 0;text-align:center}
+form#bar{display:flex;align-items:flex-end;gap:8px;background:var(--bar);padding:8px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+.kb form#bar{padding-bottom:8px}
+textarea,#login input{font:inherit;font-size:17px;color:var(--text);background:var(--field);border:0;outline:0;border-radius:22px;padding:10px 16px}
+textarea{flex:1;resize:none;height:44px;max-height:130px}
+#send{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--green);display:grid;place-items:center}
+button:focus-visible,#login input:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+#login{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;justify-content:center;align-items:flex-start;padding:6vh 24px;overflow-y:auto}
+#login[hidden]{display:none}
+#error{color:#ff9a9a;font-size:14px}
+#login form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px;text-align:center}
+#login button{font:inherit;font-weight:600;border:0;border-radius:22px;padding:11px;background:var(--green);color:#06241d}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="me" aria-label="Abmelden"></button>
+    <div class="head"><h1>Klassenchat 2627</h1><div id="status" aria-live="polite">Verbinde …</div></div>
+  </header>
+  <main id="log"></main>
+  <form id="bar">
+    <textarea id="text" rows="1" maxlength="2000" placeholder="Nachricht" aria-label="Nachricht" enterkeyhint="send"></textarea>
+    <button id="send" aria-label="Senden"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M3 20.5 22 12 3 3.5V10l12 2-12 2z"/></svg></button>
+  </form>
+  <div id="login" hidden>
+    <form id="loginForm">
+      <h1 id="loginTitle">Raum betreten</h1>
+      <input id="roomInput" type="password" maxlength="100" placeholder="Raum-Passwort" aria-label="Raum-Passwort" autocomplete="off">
+      <input id="nameInput" hidden maxlength="24" placeholder="Profilname" aria-label="Profilname" autocomplete="username">
+      <input id="pwInput" hidden type="password" maxlength="100" placeholder="Eigenes Passwort (mind. 6 Zeichen)" aria-label="Passwort" autocomplete="current-password">
+      <div id="error" role="alert"></div>
+      <button id="loginButton">Weiter</button>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+// Das Raum-Passwort steht nicht in der Datei, nur ein Prüfwert dazu.
+const ROOM_CHECK = '192ba79b1c52447b2a2be602087a2b9bd413af5608ca4c6977c46505f276e547';
+let SECRET = ''; // Raumschlüssel, entsteht erst bei der Anmeldung
+const BROKER = 'wss://broker.emqx.io:8084/mqtt';
+
+const $ = id => document.getElementById(id);
+const log = $('log'), input = $('text'), statusEl = $('status');
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch {} }
+};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+const myId = uid();
+let HKEY = '', myName = '', busy = false, pending = '';
+let client, key, topic, joined = false, lastTyping = 0, hiddenAt = 0;
+const sending = new Set();
+// Spam-Bremse: höchstens "max" Ereignisse in 10 Sekunden
+const hits = new Map();
+function allow(k, max){
+  const now = Date.now(), a = (hits.get(k) || []).filter(t => now - t < 10000);
+  if (a.length >= max) return false;
+  a.push(now); hits.set(k, a); return true;
+}
+let flushing = false;
+async function flush(){
+  if (flushing) return;
+  flushing = true;
+  for (const m of history.filter(m => m.mine && !m.ok)) {
+    if (!client.connected) break;
+    await deliver(m); await new Promise(r => setTimeout(r, 2500));
+  }
+  flushing = false;
+}
+const peers = new Map();   // id -> {name, seen, typing}
+let history = [];
+const known = new Map();
+
+/* ---------- Verschlüsselung (AES-GCM) ---------- */
+const enc = new TextEncoder(), dec = new TextDecoder();
+const sha = s => crypto.subtle.digest('SHA-256', enc.encode(s));
+async function seal(obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv}, key, enc.encode(JSON.stringify(obj))));
+  return btoa(String.fromCharCode(...iv, ...data));
+}
+async function open(str){
+  const b = Uint8Array.from(atob(str), c => c.charCodeAt(0));
+  return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)}, key, b.slice(12))));
+}
+
+/* ---------- Anzeige ---------- */
+const color = n => `hsl(${[...n].reduce((h,c) => (h*31 + c.charCodeAt(0)) % 360, 7)} 75% 70%)`;
+const el = (cls, text) => { const d = document.createElement('div'); d.className = cls; if (text) d.textContent = text; return d; };
+const atBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+const toBottom = () => { log.scrollTop = log.scrollHeight; };
+const timeText = m => new Date(m.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) + (m.mine ? (m.ok ? ' ✓' : ' 🕓') : '');
+let lastDay = '', lastSender = '';
+
+function show(m){
+  const stick = atBottom() || m.mine;
+  const day = new Date(m.ts).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+  if (day !== lastDay) { log.append(el('note', day)); lastDay = day; lastSender = ''; }
+  const sender = (m.mine ? 'me:' : 'u:') + m.name;
+  const box = el('msg' + (m.mine ? ' mine' : '') + (sender !== lastSender ? ' first' : ''));
+  const name = el('name', m.name); name.style.color = m.mine ? '#9fe8d4' : color(m.name);
+  const time = el('time', timeText(m)); time.id = 't-' + m.mid;
+  box.append(name, el('body', m.text), time);
+  log.append(box); lastSender = sender;
+  if (stick) toBottom();
+}
+function note(text){ const s = atBottom(); log.append(el('note', text)); lastSender = ''; if (s) toBottom(); }
+function save(){ history = history.slice(-300); store.set(HKEY, JSON.stringify(history)); }
+
+function updateStatus(){
+  const now = Date.now();
+  for (const [id,p] of peers) if (now - p.seen > 35000) peers.delete(id);
+  const online = !!client?.connected;
+  const typing = [...peers.values()].filter(p => p.typing > now).map(p => p.name);
+  const names = [...new Set([...peers.values()].map(p => p.name))];
+  statusEl.classList.toggle('typing', online && typing.length > 0);
+  statusEl.textContent = !online ? 'Verbinde …'
+    : typing.length ? `${typing.join(', ')} ${typing.length > 1 ? 'schreiben' : 'schreibt'} …`
+    : names.length ? `Online mit ${names.join(', ')}`
+    : 'Online – sonst ist gerade niemand da';
+}
+
+/* ---------- Netzwerk ---------- */
+async function publish(data, qos = 0){
+  if (!client?.connected) return false;
+  const payload = await seal({...data, id: myId, name: myName});
+  return new Promise(res => client.publish(topic, payload, {qos}, err => res(!err)));
+}
+const hello = (extra = {}) => publish({t:'ping', ask:true, ...extra});
+
+async function deliver(m){
+  if (sending.has(m.mid)) return;
+  sending.add(m.mid);
+  const ok = await publish({t:'msg', mid:m.mid, text:m.text, ts:m.ts, from:m.name}, 1);
+  sending.delete(m.mid);
+  if (ok) { m.ok = true; save(); const t = $('t-' + m.mid); if (t) t.textContent = timeText(m); }
+}
+
+function receive(d){
+  if (d.id === myId || typeof d.id !== 'string') return;
+  if (d.t === 'bye') { peers.delete(d.id); return updateStatus(); }
+  const name = String(d.name || '?').slice(0,40);
+  const isNew = !peers.has(d.id);
+  const p = peers.get(d.id) || {typing:0};
+  Object.assign(p, {name, seen: Date.now()});
+  peers.set(d.id, p);
+  if (d.t === 'ping') {
+    if (d.join && isNew && allow('join', 5)) note(`${name} ist beigetreten`);
+    if (d.ask) publish({t:'ping'});
+  } else if (d.t === 'typing') {
+    p.typing = Date.now() + 3500;
+  } else if (d.t === 'msg' && typeof d.text === 'string' && typeof d.mid === 'string' && Number.isFinite(d.ts) && !known.has(d.mid)
+      && allow('u:' + String(d.from || name).slice(0,40), 10) && allow('all', 30)) {
+    p.typing = 0;
+    const m = {mid:d.mid.slice(0,40), name:String(d.from || name).slice(0,40), text:d.text.slice(0,2000), ts:d.ts};
+    known.set(m.mid, m); history.push(m); save(); show(m);
+  }
+  updateStatus();
+}
+
+async function connect(){
+  if (!window.mqtt) return note('Chat-Bibliothek nicht geladen. Prüfe das Internet und lade die Seite neu.');
+  if (!window.crypto?.subtle) return note('Bitte öffne die Seite über eine https-Adresse.');
+  key = await crypto.subtle.importKey('raw', await sha(SECRET), 'AES-GCM', false, ['encrypt','decrypt']);
+  const hash = new Uint8Array(await sha('topic:' + SECRET));
+  topic = 'privchat/' + [...hash.slice(0,16)].map(b => b.toString(16).padStart(2,'0')).join('');
+  client = mqtt.connect(BROKER, {
+    clientId: 'chat_' + myId, clean: true, keepalive: 30, reconnectPeriod: 2000, connectTimeout: 10000,
+    will: {topic, payload: await seal({t:'bye', id: myId}), qos: 0, retain: false}
+  });
+  client.on('connect', () => {
+    client.subscribe(topic, {qos:1}, err => {
+      if (err) return note('Chatraum nicht erreichbar. Lade die Seite neu.');
+      hello({join: !joined}); joined = true;
+      flush();
+      updateStatus();
+    });
+  });
+  let queue = Promise.resolve();
+  client.on('message', (_, payload) => {
+    if (payload.length > 20000) return;
+    queue = queue.then(() => open(payload.toString())).then(receive).catch(() => {});
+  });
+  client.on('close', () => { peers.clear(); updateStatus(); });
+  client.on('error', e => console.warn(e));
+  setInterval(() => { if (!document.hidden) publish({t:'ping'}); }, 10000);
+  setInterval(updateStatus, 1000);
+}
+
+/* ---------- Eingabe ---------- */
+function resize(){ input.style.height = '44px'; input.style.height = Math.min(input.scrollHeight, 130) + 'px'; }
+$('bar').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text || !myName) return;
+  if (!allow('me', 5)) return note('Nicht so schnell. Warte ein paar Sekunden.');
+  const m = {mid: uid(), name: myName, text, ts: Date.now(), mine: true, ok: false};
+  known.set(m.mid, m); history.push(m); save(); show(m);
+  input.value = ''; resize(); lastTyping = 0;
+  deliver(m);
+});
+// Tastatur bleibt beim Tippen auf "Senden" offen
+$('send').addEventListener('mousedown', e => e.preventDefault());
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('bar').requestSubmit(); }
+});
+input.addEventListener('input', () => {
+  resize();
+  if (input.value && Date.now() - lastTyping > 2000) { lastTyping = Date.now(); publish({t:'typing'}); }
+});
+
+/* ---------- Profil und Passwort ---------- */
+// Aus Name + Passwort entsteht ein fester Code, z. B. "Anna #3fa9c21b"
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+async function stretch(pw, salt, bits){
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', iterations:200000, salt: enc.encode(salt)}, base, bits));
+}
+const makeTag = (name, pw) => stretch(pw, SECRET + ':' + name.toLowerCase(), 32); // 8 Zeichen
+// iPad tippt oft ’ statt ' ; Groß-/Kleinschreibung ist beim Raum-Passwort egal
+const cleanRoom = t => t.replace(/[’‘´`]/g, "'").trim().replace(/\s+/g, ' ').toLowerCase();
+const fail = text => { $('error').textContent = text; };
+$('me').onclick = () => { if (confirm('Profil abmelden?')) location.reload(); };
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (busy || myName) return;
+  if (!window.crypto?.subtle) return fail('Öffne die Seite über eine https-Adresse.');
+  if (!SECRET) { // Schritt 1: Raum-Passwort
+    busy = true; fail('Wird geprüft …');
+    const room = await stretch(cleanRoom($('roomInput').value), 'klassenchat-2627', 256);
+    const ok = hex(await sha('check:' + room)) === ROOM_CHECK;
+    busy = false;
+    if (!ok) return fail('Falsches Raum-Passwort.');
+    SECRET = room; fail('');
+    $('roomInput').value = ''; $('roomInput').hidden = true;
+    $('nameInput').hidden = $('pwInput').hidden = false;
+    $('loginTitle').textContent = 'Profil anmelden'; $('loginButton').textContent = 'Anmelden';
+    return;
+  }
+  // Schritt 2: Profil
+  const n = $('nameInput').value.replace(/#/g,'').trim(), pw = $('pwInput').value;
+  if (!n || pw.length < 6) return fail('Gib einen Namen und mindestens 6 Zeichen als Passwort ein.');
+  busy = true; fail('');
+  const tag = await makeTag(n, pw);
+  const pkey = 'chat-profile:' + SECRET + ':' + n.toLowerCase(), saved = store.get(pkey);
+  busy = false;
+  const dkey = 'chat-device:' + SECRET, owner = store.get(dkey);
+  if (owner && owner !== n.toLowerCase()) return fail(`Auf diesem Gerät ist nur das Profil „${owner}“ erlaubt.`);
+  if (saved && saved !== tag) return fail('Falsches Passwort für dieses Profil.');
+  // Neues Profil auf diesem Gerät: Passwort zweimal eingeben (Schutz vor Tippfehlern)
+  if (!saved && pending !== pkey + '|' + tag) {
+    const mismatch = pending.startsWith(pkey + '|');
+    pending = mismatch ? '' : pkey + '|' + tag;
+    $('pwInput').value = ''; $('pwInput').focus();
+    return fail(mismatch ? 'Die Passwörter waren verschieden. Fang noch einmal an.' : 'Neues Profil: Gib dein Passwort zur Bestätigung noch einmal ein.');
+  }
+  store.set(pkey, tag); store.set(dkey, n.toLowerCase()); store.set('chat-name', n);
+  myName = `${n} #${tag}`;
+  HKEY = 'chat-history:' + SECRET + ':' + n.toLowerCase();
+  try { history = JSON.parse(store.get(HKEY)) || []; } catch {}
+  history.forEach(m => { known.set(m.mid, m); show(m); });
+  $('me').textContent = [...n][0].toUpperCase();
+  $('roomInput').value = ''; $('pwInput').value = ''; document.activeElement.blur(); $('login').hidden = true;
+  toBottom(); connect();
+});
+
+/* ---------- iPad: Tastatur und Hintergrund ---------- */
+const vv = window.visualViewport;
+let fullHeight = 0;
+function fit(){
+  const stick = atBottom();
+  const h = vv ? vv.height : innerHeight;
+  fullHeight = Math.max(innerHeight, h);
+  $('app').style.height = h + 'px';
+  $('app').style.transform = `translateY(${vv ? vv.offsetTop : 0}px)`;
+  $('app').classList.toggle('kb', fullHeight - h > 120 || document.activeElement === input);
+  window.scrollTo(0,0);
+  if (stick) toBottom();
+}
+vv?.addEventListener('resize', fit);
+vv?.addEventListener('scroll', fit);
+addEventListener('resize', fit);
+input.addEventListener('focus', () => setTimeout(() => { fit(); toBottom(); }, 300));
+input.addEventListener('blur', () => setTimeout(fit, 100));
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); publish({t:'bye'}); return; }
+  fit();
+  if (!client) return;
+  // Safari kappt Verbindungen im Hintergrund: nach längerer Pause neu verbinden
+  if (!client.connected) client.reconnect();
+  else if (Date.now() - hiddenAt > 20000) client.stream.destroy();
+  else hello();
+});
+addEventListener('pagehide', () => publish({t:'bye'}));
+
+/* ---------- App-Symbol und Start ---------- */
+(() => {
+  const c = document.createElement('canvas'); c.width = c.height = 180;
+  const x = c.getContext('2d');
+  x.fillStyle = '#00a884'; x.fillRect(0,0,180,180);
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(90,86,52,0,7); x.fill();
+  x.beginPath(); x.moveTo(50,115); x.lineTo(38,150); x.lineTo(82,134); x.fill();
+  $('icon').href = c.toDataURL('image/png');
+})();
+$('nameInput').value = store.get('chat-name') || '';
+$('login').hidden = false;
+fit();
+</script>
+</body>
+</html>
