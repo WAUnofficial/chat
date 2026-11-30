@@ -96,7 +96,6 @@ button,label,header,.head{-webkit-user-select:none;user-select:none;-webkit-touc
 .adm textarea{resize:vertical}
 .adm .sws{margin:6px 0 14px}
 #partyPic{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;opacity:0;transition:opacity 1.5s;pointer-events:none}
-#app.pic #partyPic{opacity:.3}
 #app.party #partyPic{opacity:.5}
 .menuBtn,#helpBtn,#adminBtn{border:0;border-radius:10px;box-shadow:none;background:var(--bar);text-align:left;font-weight:400;margin-bottom:6px;color:var(--text)}
 #adminBtn{color:#f15c6d;margin-bottom:24px}
@@ -147,6 +146,9 @@ button,label,header,.head{-webkit-user-select:none;user-select:none;-webkit-touc
 .row1 span:last-child{min-width:0}.row1 small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #home nav{display:flex;background:#f6f6f6;border-top:1px solid #0000001a;padding-bottom:env(safe-area-inset-bottom)}
 #home nav button{flex:1;border:0;background:none;font:inherit;font-size:12px;color:#8e8e93;padding:7px}#home nav button.on{color:#008069;font-weight:600}
+#wait{z-index:9;align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px;overflow-y:auto}
+#waitNr{font-size:44px;font-weight:600;letter-spacing:4px}
+.reqs{list-style:none}.reqs li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #0000001a}.reqs li span{flex:1;min-width:150px;overflow-wrap:anywhere}
 button:focus-visible,#login input:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 #login{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;justify-content:center;align-items:flex-start;padding:6vh 24px;overflow-y:auto}
 #login[hidden]{display:none}
@@ -211,6 +213,15 @@ LG Henri L</p>
         <button class="act danger">Entsperren</button>
       </form>
       <div id="admTools" hidden>
+        <p class="small" id="roleText"></p>
+        <div id="ownerBox" hidden>
+        <h3>Beitrittsanfragen</h3>
+        <ul class="reqs" id="reqList"></ul>
+        <h3>Freigegebene Geräte</h3>
+        <ul class="reqs" id="okList"></ul>
+        <h3>Gesperrte Geräte</h3>
+        <ul class="reqs" id="banList"></ul>
+        </div>
         <h3>Person</h3>
         <select id="admTarget" aria-label="Person"></select>
         <h3>Dauer</h3>
@@ -232,7 +243,7 @@ LG Henri L</p>
         <input id="admText" maxlength="200" placeholder="Nachricht an alle" aria-label="Ankündigung">
         <button class="act" id="admSend">An alle senden</button>
         <p class="small" style="margin:14px 0">Eine Nachricht löschen: Tippe im Chat auf sie, solange der Admin-Bereich entsperrt ist.</p>
-        <button class="act ghost" id="admLockBtn">Admin sperren</button>
+        <button class="act ghost" id="admLockBtn">Admin-Modus ausschalten</button>
       </div>
     </div>
   </div>
@@ -246,12 +257,9 @@ LG Henri L</p>
     <div class="infoBody gen" id="paneSet" hidden>
       <div class="grp" id="profile"></div>
       <p class="genNote">Diese Einstellungen gelten nur für dich und nur auf diesem Gerät. Niemand sonst im Chat sieht sie.</p>
-      <h3>Hintergrund</h3><div class="grp"><div class="sws" id="swBg"></div>
-      <button class="act ghost" id="picBtn" style="display:block;margin-top:12px">Bild als Hintergrund: Aus</button></div>
+      <h3>Hintergrund</h3><div class="grp"><div class="sws" id="swBg"></div></div>
       <h3>Eigene Sprechblasen</h3><div class="grp"><div class="sws" id="swOwn"></div></div>
       <h3>Sprechblasen der anderen</h3><div class="grp"><div class="sws" id="swOther"></div></div>
-      <h3>Schriftgröße</h3><div class="grp">
-      <div class="row" id="fsRow"><button class="act ghost" data-fs="15">Klein</button><button class="act ghost" data-fs="17">Normal</button><button class="act ghost" data-fs="20">Groß</button></div></div>
       <h3>Avatar</h3><div class="grp"><div class="sws" id="avRow"></div></div>
       <h3>Musik</h3><div class="grp" id="music"><p class="small" style="margin-bottom:8px">Hörst nur du.</p></div>
       <h3>Anmeldung</h3><div class="grp">
@@ -264,6 +272,12 @@ LG Henri L</p>
   </div>
   <div id="menu" hidden><div class="card"><div id="emo"></div>
     <button data-a="reply">Antworten</button><button data-a="pin">Anheften</button><button data-a="del">Für alle löschen</button><button data-a="x">Abbrechen</button></div></div>
+  <div id="wait" class="sheet" hidden>
+    <h2>Warte auf Freigabe</h2>
+    <p id="waitText" role="status"></p>
+    <p id="waitNr"></p>
+    <button type="button" class="act ghost" id="waitOut">Abmelden</button>
+  </div>
   <div id="zoom" hidden><img alt="Foto"></div>
   <div id="login" hidden>
     <form id="loginForm">
@@ -284,8 +298,11 @@ LG Henri L</p>
 // Das Raum-Passwort steht nicht in der Datei, nur ein Prüfwert dazu.
 const ROOM_CHECK = '7ff7a1dc045cbcce33f2602ea510ff2699b3d179e386f372f3e4c06d87e1cee7';
 let SECRET = ''; // Raumschlüssel, entsteht erst bei der Anmeldung
-// Auf dem eigenen Server (Adresse endet auf .ts.net) wird dessen Nachrichtendienst genutzt
-const BROKER = (location.hostname || '').endsWith('.ts.net') ? `wss://${location.host}/mqtt` : 'wss://broker.emqx.io:8084/mqtt';
+// Eigener Server (Chromebook): gilt direkt unter seiner .ts.net-Adresse und für die Seite auf GitHub
+const HOME = 'penguin.taila3db8d.ts.net';
+const SERVER = (location.hostname || '').endsWith('.ts.net') ? location.host
+  : location.hostname === 'waunofficial.github.io' ? HOME : '';
+const BROKER = 'wss://broker.emqx.io:8084/mqtt'; // nur ohne eigenen Server
 
 const $ = id => document.getElementById(id);
 const log = $('log'), input = $('text'), statusEl = $('status');
@@ -450,6 +467,7 @@ async function shrink(file){ // Foto auf höchstens ca. 90 KB verkleinern
 function receive(d){
   if (d.id === myId || typeof d.id !== 'string') return;
   if (d.t === 'rules') return applySnapshot(d);
+  if (d.t === 'owner') return handleOwner(d);
   if (d.t === 'announce') return handleAnnounce(d);
   if (banned) return;
   if (d.t === 'bye') { peers.delete(d.id); return updateStatus(); }
@@ -481,21 +499,22 @@ function receive(d){
 }
 
 async function connect(){
+  if (ownServer()) await approval();
   if (!window.mqtt) return note('Chat-Bibliothek nicht geladen. Prüfe das Internet und lade die Seite neu.');
   if (!window.crypto?.subtle) return note('Bitte öffne die Seite über eine https-Adresse.');
   key = await crypto.subtle.importKey('raw', await sha(SECRET), 'AES-GCM', false, ['encrypt','decrypt']);
   const hash = new Uint8Array(await sha('topic:' + SECRET));
   topic = 'privchat/' + [...hash.slice(0,16)].map(b => b.toString(16).padStart(2,'0')).join('');
   rtopic = topic + '/r';
-  client = mqtt.connect(BROKER, {
+  client = mqtt.connect(ownServer() ? `wss://${SERVER}/mqtt?d=${devToken()}` : BROKER, {
     clientId: 'chat_' + myId, clean: true, keepalive: 30, reconnectPeriod: 2000, connectTimeout: 10000,
     will: {topic, payload: await seal({t:'bye', id: myId}), qos: 0, retain: false}
   });
   client.on('connect', () => {
-    client.subscribe([topic, rtopic], {qos:1}, err => {
+    client.subscribe([topic, rtopic, topic + '/o'], {qos:1}, err => {
       if (err) return note('Chatraum nicht erreichbar. Lade die Seite neu.');
       hello({join: !joined}); joined = true;
-      flush();
+      flush(); announceOwner();
       updateStatus();
     });
   });
@@ -504,7 +523,10 @@ async function connect(){
     if (payload.length > 250000) return;
     queue = queue.then(() => open(payload.toString())).then(receive).catch(() => {});
   });
-  client.on('close', () => { peers.clear(); updateStatus(); });
+  client.on('close', () => {
+    peers.clear(); updateStatus();
+    if (ownServer()) joinStatus().then(s => { if (s && s.status !== 'ok') location.reload(); }).catch(() => {});
+  });
   client.on('error', e => console.warn(e));
   setInterval(() => { if (!document.hidden) publish({t:'ping'}); }, 10000);
   setInterval(updateStatus, 1000);
@@ -548,34 +570,62 @@ input.addEventListener('input', () => {
 });
 
 /* ---------- Moderation (Admin) ---------- */
-let rtopic = '', rules = [], delList = [], rulesTs = 0, banned = false, adminKey = null, adminSnap = null, pubKey = null, meta = {name:'', desc:'', bg:''}, clearTs = 0, admBgSel = '';
+let rtopic = '', rules = [], delList = [], rulesTs = 0, banned = false, adminKey = null, ownerMode = false, adminSnap = null, meta = {name:'', desc:'', bg:''}, clearTs = 0, admBgSel = '';
 const seenAnn = new Set();
 /* admin-crypto-start */
 const ADMIN_PUB = {"kty": "EC", "crv": "P-256", "x": "GUWBW1mRkhHyJIP6JPxDYWHy30OKfNa7lTTuHS1tKS4", "y": "Xzig_cY6McEPrAIgT-QWZb_ICf7NZMpZguyEI92m4k0"};
 const ADMIN_WRAP = {"salt": "YtEmKZwq3N/gQ67w6UawSg==", "iv": "TBa1tovu0cfYTnIj", "data": "h2dunbGhH/+cDrZ/pmvXBeUg/jkRgo/v1wUAxcab7hJ8BLJ5/isHa5xSyru936uTWHbJaSwQi+1uOUm1TDNo1u3Cv1kA9nW9mA9gYV5j6DHwHo9IDnsnQHXRUPBjfwxu5ut5SLwyjw/b5LuhRsSgMfgMvw7F/C9AbOFE/xk/JLwQU7P4nVLvVY8l2IaB+Rdxskzem0LWsTrFDQ=="};
 const b64bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const bytesb64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
-async function verifySig(body, sig){
+const pubKeys = new Map();
+async function verifyWith(jwk, body, sig){
   try {
-    if (!pubKey) pubKey = await crypto.subtle.importKey('jwk', ADMIN_PUB, {name:'ECDSA', namedCurve:'P-256'}, false, ['verify']);
-    return await crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, pubKey, b64bytes(sig), enc.encode(body));
+    if (!pubKeys.has(jwk.x)) pubKeys.set(jwk.x, await crypto.subtle.importKey('jwk', jwk, {name:'ECDSA', namedCurve:'P-256'}, false, ['verify']));
+    return await crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, pubKeys.get(jwk.x), b64bytes(sig), enc.encode(body));
   } catch { return false; }
 }
-async function unlockKey(code){ // wirft einen Fehler, wenn der Code falsch ist
+const verifySig = async (body, sig) => await verifyWith(OWNER_PUB, body, sig) || await verifyWith(ADMIN_PUB, body, sig);
+const SERVER_WRAP = {"salt":"XosWqakPx3442qgrGokgYw==","iv":"/gvufl+2brCsOIS5","data":"3cCWWdBPu5mMocq2qk9NgdTAdtFLENcHy0xxqxRUiXVf4elQ768z+xQ23xMv7WakmF/T9ACACpeUCp+/Gty/KgKJE14NYSl5jI7BLop8ah4Bnv8Ir+9s+jM+4DfdWYnORCkPBsuyEkLUB9Opzfz8SNsBunBA+Q1y+fa2rOJgLnn81rzmH/QTwv9bzeiXLxc/QRR4MO5RrofjMA=="}; // Besitzer (Anmeldung als „Server“)
+const OWNER_PUB = {"kty":"EC","crv":"P-256","x":"vWGEo-8o1I-z8gG6DqFbY9k7mxUQ161IzwhGhcWPeSs","y":"FHAkV0sqpq1w__ek6Hdof5YrwDKUNBfaHtj7tG2MfrE"};
+async function unlockKey(code, wrap = ADMIN_WRAP){ // wirft einen Fehler, wenn der Code falsch ist
   const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']);
-  const k = await crypto.subtle.deriveKey({name:'PBKDF2', hash:'SHA-256', iterations:300000, salt:b64bytes(ADMIN_WRAP.salt)}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
-  const raw = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64bytes(ADMIN_WRAP.iv)}, k, b64bytes(ADMIN_WRAP.data));
+  const k = await crypto.subtle.deriveKey({name:'PBKDF2', hash:'SHA-256', iterations:300000, salt:b64bytes(wrap.salt)}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const raw = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64bytes(wrap.iv)}, k, b64bytes(wrap.data));
   return crypto.subtle.importKey('pkcs8', raw, {name:'ECDSA', namedCurve:'P-256'}, false, ['sign']);
 }
 const signBody = async body => bytesb64(await crypto.subtle.sign({name:'ECDSA', hash:'SHA-256'}, adminKey, enc.encode(body)));
 /* admin-crypto-end */
 
-const ruleFor = who => rules.find(r => r.who === who && (!r.until || r.until > Date.now()));
+const owners = new Set(); // vom Besitzer unterschrieben, kann niemand stumm schalten oder sperren
+const isOwner = who => owners.has(who) || (ownerMode && who === myName);
+const ruleFor = who => isOwner(who) ? undefined : rules.find(r => r.who === who && (!r.until || r.until > Date.now()));
+async function handleOwner(d, stored){
+  if (typeof d.body !== 'string' || typeof d.sig !== 'string' || d.body.length > 500 || !(await verifyWith(OWNER_PUB, d.body, d.sig))) return;
+  let b; try { b = JSON.parse(d.body); } catch { return; }
+  if (b.typ !== 'owner' || typeof b.who !== 'string') return;
+  owners.add(b.who);
+  if (!stored) {
+    const list = JSON.parse(store.get('chat-owners:' + SECRET) || '[]').filter(x => x.body !== d.body);
+    store.set('chat-owners:' + SECRET, JSON.stringify([...list, {body: d.body, sig: d.sig}].slice(-5)));
+  }
+  enforceSelf(); renderAdmin();
+}
+async function ownerDecl(){
+  const body = JSON.stringify({typ: 'owner', who: myName});
+  return {body, sig: await signBody(body)};
+}
+async function announceOwner(){
+  if (!ownerMode || !adminKey || !myName) return;
+  const d = await ownerDecl(); await handleOwner(d);
+  publish({t:'owner', ...d}, 1, {topic: topic + '/o', retain: true});
+}
+setInterval(announceOwner, 60000);
+function showRole(){ $('ownerBox').hidden = !ownerMode; $('roleText').textContent = ownerMode ? 'Du bist der Besitzer.' : 'Du bist Co-Admin.'; }
 const untilText = u => new Date(u).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + ' Uhr';
 
 function enforceSelf(){
   const r = myName ? ruleFor(myName) : null;
-  const nowBanned = r?.k === 'ban' && !adminKey;
+  const nowBanned = r?.k === 'ban';
   if (nowBanned) $('banText').textContent = r.until ? `Du bist bis ${untilText(r.until)} gesperrt.` : 'Du bist gesperrt, bis der Admin dich wieder freischaltet.';
   if (nowBanned !== banned) {
     banned = nowBanned; $('ban').hidden = !banned;
@@ -614,13 +664,13 @@ async function applySnapshot(d, stored){
   if (typeof d.body !== 'string' || typeof d.sig !== 'string' || d.body.length > 30000) return;
   if (!(await verifySig(d.body, d.sig))) return;
   let b; try { b = JSON.parse(d.body); } catch { return; }
-  if (!Number.isFinite(b.ts) || b.ts <= rulesTs) return;
+  if (!Number.isFinite(b.ts) || b.ts <= rulesTs || b.ts > Date.now() + 86400000 || !Array.isArray(b.rules)) return;
   rulesTs = b.ts;
   rules = (Array.isArray(b.rules) ? b.rules : []).filter(r => r && (r.k === 'mute' || r.k === 'ban') && typeof r.who === 'string' && Number.isFinite(r.until))
     .slice(0, 200).map(r => ({k: r.k, who: r.who.slice(0, 60), until: r.until}));
   const bm = b.meta && typeof b.meta === 'object' ? b.meta : {};
   meta = {name: typeof bm.name === 'string' ? bm.name.slice(0, 30) : '', desc: typeof bm.desc === 'string' ? bm.desc.slice(0, 300) : '', bg: /^#[0-9a-f]{6}$/i.test(bm.bg) ? bm.bg : '', pin: typeof bm.pin === 'string' ? bm.pin.slice(0, 200) : ''};
-  const c = Number.isFinite(b.clear) ? b.clear : 0;
+  const c = Number.isFinite(b.clear) && b.clear < Date.now() + 86400000 ? b.clear : 0;
   if (c > clearTs) { clearTs = c; doClear(!stored && Date.now() - c < 120000, !stored); }
   delList = (Array.isArray(b.del) ? b.del : []).filter(x => typeof x === 'string').slice(-150).map(x => x.slice(0, 40));
   adminSnap = {body: d.body, sig: d.sig};
@@ -629,6 +679,7 @@ async function applySnapshot(d, stored){
   applyDeletes(); applyMeta(); enforceSelf(); updateStatus(); renderAdmin();
 }
 async function loadRules(){
+  try { for (const o of JSON.parse(store.get('chat-owners:' + SECRET) || '[]')) await handleOwner(o, true); } catch {}
   try { const r = JSON.parse(store.get('chat-rules:' + SECRET)); if (r) await applySnapshot(r, true); } catch {}
 }
 async function handleAnnounce(d){
@@ -656,6 +707,7 @@ function renderAdmin(){
   for (const m of history) if (!m.mine && m.name) names.add(m.name);
   for (const r of rules) names.add(r.who);
   names.delete(myName);
+  for (const n of names) if (isOwner(n)) names.delete(n);
   const sel = $('admTarget'), keep = sel.value;
   sel.textContent = '';
   if (!names.size) sel.append(new Option('Noch niemand zu sehen', ''));
@@ -676,6 +728,7 @@ const admErr = t => { for (const e of document.querySelectorAll('.adm .err')) e.
 async function addRule(kind){
   const who = $('admTarget').value;
   if (!who) return admErr('Wähle zuerst eine Person aus.');
+  if (isOwner(who)) return admErr('Den Besitzer kann man nicht stumm schalten oder sperren.');
   admErr('');
   const mins = Number($('admDur').value), until = mins ? Date.now() + mins * 60000 : 0;
   await pushRules(s => ({...s, rules: [...s.rules.filter(r => r.who !== who), {k: kind, who, until}]}));
@@ -687,12 +740,12 @@ $('admLock').addEventListener('submit', async e => {
   const code = $('admCode').value;
   if (!code) return;
   admErr('Wird geprüft …');
-  try { adminKey = await unlockKey(code); }
+  try { adminKey = await unlockKey(code); ownerMode = false; }
   catch {
     adminKey = null; if (++admFails >= 5) { admLockedUntil = Date.now() + 60000; admFails = 0; }
     await new Promise(r => setTimeout(r, 1200)); return admErr('Falscher Admin-Code.');
   }
-  $('admCode').value = ''; admErr(''); admFails = 0;
+  $('admCode').value = ''; admErr(''); admFails = 0; saveAdmin(); showRole();
   $('admLock').hidden = true; $('admTools').hidden = false;
   enforceSelf(); renderAdmin(); fillMeta();
 });
@@ -709,12 +762,12 @@ $('admSend').onclick = async () => {
   seenAnn.add(JSON.parse(body).n); note('📢 Admin: ' + text);
   publish({t:'announce', body, sig}); $('admText').value = '';
 };
-$('admLockBtn').onclick = () => { adminKey = null; $('admTools').hidden = true; $('admLock').hidden = false; };
+$('admLockBtn').onclick = () => { adminKey = null; ownerMode = false; forgetAdmin(); $('admTools').hidden = true; $('admLock').hidden = false; };
 $('adminBtn').onclick = () => { $('adm').hidden = false; if (!adminKey) $('admCode').focus(); else { renderAdmin(); fillMeta(); } };
 $('admBack').onclick = () => { $('adm').hidden = true; };
 
 /* ---------- Allgemein (gilt nur für dieses Gerät) ---------- */
-const DEF = {bg:'#f4f1ea', own:'#d9fdd3', other:'#ffffff', fs:17, bgSet:false, pic:false};
+const DEF = {bg:'#f4f1ea', own:'#d9fdd3', other:'#ffffff', fs:17, bgSet:false};
 const SW = {
   bg: [['#f4f1ea','Beige'],['#ffffff','Weiß'],['#e3f2fd','Hellblau'],['#f1e9fa','Flieder'],['#fdecef','Rosa'],['#e8f5e9','Mint']],
   own: [['#d9fdd3','Grün'],['#d6ebff','Blau'],['#e9ddff','Violett'],['#ffd9ea','Pink'],['#ffe5c2','Orange']],
@@ -725,15 +778,11 @@ try { cfg = {...DEF, ...JSON.parse(store.get('chat-settings'))}; } catch {}
 const inSw = (k, c) => SW[k].some(x => x[0] === c);
 if (!inSw('bg', cfg.bg)) cfg.bgSet = false;
 for (const k of ['bg','own','other']) if (!inSw(k, cfg[k])) cfg[k] = DEF[k];
-if (![15,17,20].includes(cfg.fs)) cfg.fs = DEF.fs;
-cfg.pic = cfg.pic === true;
 function applyCfg(){
   const r = document.documentElement.style;
-  r.setProperty('--bg', cfg.bgSet ? cfg.bg : (inSw('bg', meta.bg) ? meta.bg : DEF.bg)); r.setProperty('--own', cfg.own); r.setProperty('--other', cfg.other); r.setProperty('--fs', cfg.fs + 'px');
-  $('app').classList.toggle('pic', cfg.pic); $('picBtn').textContent = 'Bild als Hintergrund: ' + (cfg.pic ? 'An' : 'Aus'); $('picBtn').classList.toggle('on', cfg.pic);
+  r.setProperty('--bg', cfg.bgSet ? cfg.bg : (inSw('bg', meta.bg) ? meta.bg : DEF.bg)); r.setProperty('--own', cfg.own); r.setProperty('--other', cfg.other); r.setProperty('--fs', DEF.fs + 'px');
   for (const [id, key] of [['swBg','bg'],['swOwn','own'],['swOther','other']])
     for (const b of $(id).children) b.classList.toggle('on', b.dataset.c === cfg[key] && (key !== 'bg' || cfg.bgSet));
-  for (const b of document.querySelectorAll('#fsRow button')) b.classList.toggle('on', Number(b.dataset.fs) === cfg.fs);
 }
 const saveCfg = () => { store.set('chat-settings', JSON.stringify(cfg)); applyCfg(); };
 for (const [id, key] of [['swBg','bg'],['swOwn','own'],['swOther','other']])
@@ -743,8 +792,6 @@ for (const [id, key] of [['swBg','bg'],['swOwn','own'],['swOther','other']])
     b.onclick = () => { cfg[key] = c; if (key === 'bg') cfg.bgSet = true; saveCfg(); };
     $(id).append(b);
   }
-for (const b of document.querySelectorAll('#fsRow button')) b.onclick = () => { cfg.fs = Number(b.dataset.fs); saveCfg(); };
-$('picBtn').onclick = () => { cfg.pic = !cfg.pic; saveCfg(); };
 $('genReset').onclick = () => { cfg = {...DEF}; saveCfg(); };
 
 /* Idiotenmodus: langsamer Farbverlauf und sanfter Klang, kein Blitzen, endet nach 2 Minuten */
@@ -817,7 +864,7 @@ $('stayBtn').onclick = () => {
   if (turnOff) store.del('chat-auto'); else if (curAuto) store.set('chat-auto', JSON.stringify(curAuto));
   renderStay();
 };
-const logout = () => { if (confirm('Abmelden? Danach musst du die Passwörter wieder eingeben.')) { store.del('chat-auto'); location.reload(); } };
+const logout = () => { if (confirm('Abmelden? Danach musst du die Passwörter wieder eingeben.')) { store.del('chat-auto'); forgetAdmin().then(() => location.reload()); } };
 $('logoutBtn').onclick = logout;
 renderStay(); applyCfg(); applyMeta();
 
@@ -920,6 +967,81 @@ for (const t of document.querySelectorAll('.track')) {
 }
 $('partyBtn').addEventListener('click', stopSong);
 
+/* ---------- Eigener Server ---------- */
+const ownServer = () => !!SERVER;
+let devMem = '';
+function devToken(){ // zufällige Kennung dieses Geräts für die Freigabe
+  let t = store.get('chat-dev') || devMem;
+  if (!/^[0-9a-f]{32}$/.test(t)) {
+    t = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2,'0')).join('');
+    store.set('chat-dev', t);
+  }
+  return devMem = t;
+}
+/* ---------- Freigabe neuer Geräte (nur auf dem eigenen Server) ---------- */
+async function joinStatus(send){
+  const res = await fetch(`https://${SERVER}/join?d=${devToken()}`, send ? {method: 'POST', body: JSON.stringify({name: myName})} : {cache: 'no-store'});
+  if (res.status === 404) return null; // Freigabe auf diesem Server nicht eingerichtet
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+async function approval(){
+  for (;;) {
+    try {
+      let s = await joinStatus();
+      if (s?.status === 'neu') s = await joinStatus(true);
+      if (!s || s.status === 'ok') break;
+      if (ownerMode) { await userCall('ok', s.id); continue; }
+      $('wait').hidden = false;
+      $('waitNr').textContent = s.status === 'nein' ? '' : s.nr;
+      $('waitText').textContent = s.status === 'nein' ? 'Der Admin hat dich gesperrt.' : 'Nenne dem Admin diese Nummer. Lass die Seite offen.';
+    } catch {
+      $('wait').hidden = false; $('waitText').textContent = 'Der Server antwortet gerade nicht. Neuer Versuch läuft.';
+    }
+    await new Promise(r => setTimeout(r, 4000));
+  }
+  $('wait').hidden = true;
+}
+async function userCall(action, id){
+  const body = JSON.stringify({typ: 'users', action, id, ts: Date.now(), n: uid()});
+  const res = await fetch(`https://${SERVER}/users`, {method: 'POST', body: JSON.stringify({body, sig: await signBody(body)})});
+  if (!res.ok) throw new Error(res.status);
+  return (await res.json()).users;
+}
+const seenReq = new Set();
+function renderUsers(list){
+  for (const [box, wanted] of [['reqList','wartet'], ['okList','ok'], ['banList','nein']]) {
+    const ul = $(box); ul.textContent = '';
+    const rows = list.filter(u => u.status === wanted);
+    if (!rows.length) ul.append(el('small', wanted === 'wartet' ? 'Keine offenen Anfragen' : 'Noch keine'));
+    for (const u of rows) {
+      const li = document.createElement('li'), t = document.createElement('span');
+      t.textContent = `${u.nr} · ${u.name}`; li.append(t);
+      for (const [label, action, cls] of {ok: [['Sperren','nein','danger']], nein: [['Wieder erlauben','ok','']], wartet: [['Erlauben','ok',''], ['Ablehnen','nein','danger']]}[wanted]) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'act small ' + cls; b.textContent = label;
+        b.onclick = async () => {
+          if (wanted === 'ok' && !confirm('Gerät sperren? Der Chat verbindet sich dabei für alle kurz neu.')) return;
+          try { renderUsers(await userCall(action, u.id)); } catch { alert('Das hat nicht geklappt.'); }
+        };
+        li.append(b);
+      }
+      ul.append(li);
+    }
+  }
+}
+let usersAt = 0;
+setInterval(async () => {
+  if (!ownerMode || !ownServer() || Date.now() - usersAt < ($('adm').hidden ? 15000 : 4000)) return;
+  usersAt = Date.now();
+  try {
+    const list = await userCall('liste');
+    renderUsers(list);
+    for (const u of list) if (u.status === 'wartet' && !seenReq.has(u.id)) { seenReq.add(u.id); note(`Neue Beitrittsanfrage ${u.nr}: ${splitName(u.name)[0]}`); }
+  } catch {}
+}, 1000);
+
+$('waitOut').onclick = () => { store.del('chat-auto'); forgetAdmin().then(() => location.reload()); };
+
 /* ---------- Gruppeninfo ---------- */
 const openInfo = () => { if (!myName) return; renderMembers(); $('info').hidden = false; };
 $('headBtn').addEventListener('click', openInfo);
@@ -949,6 +1071,11 @@ async function enter(n, tag){ // gemeinsamer Einstieg: Anmeldung und automatisch
   history.forEach(m => { known.set(m.mid, m); show(m); });
   
   $('roomInput').value = ''; $('pwInput').value = ''; document.activeElement.blur(); $('login').hidden = true;
+  if (adminKey) saveAdmin(); else {
+    const a = await idb('readonly', s => s.get('admin')).catch(() => null);
+    adminKey = a?.k || null; ownerMode = a?.owner === true;
+  }
+  if (adminKey) { $('admLock').hidden = true; $('admTools').hidden = false; showRole(); enforceSelf(); renderAdmin(); fillMeta(); }
   toBottom(); connect();
 }
 async function tryAuto(){
@@ -962,6 +1089,10 @@ async function tryAuto(){
     return true;
   } catch { if (!myName) { SECRET = ''; store.del('chat-auto'); } return false; }
 }
+let serverFails = 0, serverLocked = 0;
+// Admin-Modus bleibt auf diesem Gerät gespeichert (Schlüssel ist nicht auslesbar exportierbar)
+const saveAdmin = () => idb('readwrite', s => s.put({k: adminKey, owner: ownerMode}, 'admin')).catch(() => {});
+const forgetAdmin = () => idb('readwrite', s => s.delete('admin')).catch(() => {});
 const fail = text => { $('error').textContent = text; };
 
 $('loginForm').addEventListener('submit', async e => {
@@ -981,6 +1112,19 @@ $('loginForm').addEventListener('submit', async e => {
     return;
   }
   // Schritt 2: Profil
+  if ($('nameInput').value.trim().toLowerCase() === 'server') { // schaltet den Admin-Modus frei, ist kein Konto
+    if (Date.now() < serverLocked) return fail('Zu viele Versuche. Warte eine Minute.');
+    busy = true; fail('Wird geprüft …');
+    try { adminKey = await unlockKey($('pwInput').value, SERVER_WRAP); ownerMode = true; }
+    catch {
+      if (++serverFails >= 5) { serverFails = 0; serverLocked = Date.now() + 60000; }
+      await new Promise(r => setTimeout(r, 1500)); busy = false; return fail('Falsches Passwort.');
+    }
+    busy = false; serverFails = 0; pending = '';
+    $('pwInput').value = ''; $('nameInput').value = store.get('chat-name') || '';
+    $('loginTitle').textContent = 'Admin-Modus bereit';
+    return fail('Melde dich jetzt mit deinem eigenen Konto an.');
+  }
   const n = $('nameInput').value.replace(/#/g,'').trim(), pw = $('pwInput').value;
   if (!n || pw.length < 6) return fail('Gib einen Namen und mindestens 6 Zeichen als Passwort ein.');
   busy = true; fail('');
