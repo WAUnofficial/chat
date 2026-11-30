@@ -411,7 +411,7 @@ LG Henri L</p>
       </div>
     </div>
     <div class="infoBody gen" id="paneSet" hidden>
-      <div class="grp" id="profile"><span id="profAv"></span><span><b id="profName"></b><small id="profCode"></small></span></div>
+      <div class="grp" id="profile"><span id="profAv"></span><span><b id="profName"></b><small id="profCode"></small><small id="profRank"></small></span></div>
       <p class="genNote">Diese Einstellungen gelten nur für dich und nur auf diesem Gerät. Niemand sonst im Chat sieht sie.</p>
       <h3><span class="tile" style="background:#8e5cf7"><svg class="ic" aria-hidden="true"><use href="#i-mond"/></svg></span>Aussehen</h3><div class="grp"><div class="seg" id="themeRow"><button type="button" data-t="dark">Dunkel</button><button type="button" data-t="light">Hell</button><button type="button" data-t="auto">Automatisch</button></div></div>
       <h3><span class="tile" style="background:#0a84ff"><svg class="ic" aria-hidden="true"><use href="#i-bild"/></svg></span>Hintergrund</h3><div class="grp"><div class="sws" id="swBg"></div></div>
@@ -760,7 +760,8 @@ $('bar').addEventListener('submit', e => {
   e.preventDefault();
   const text = input.value.trim();
   if (!text || !myName) return;
-  if (/^!\s*sudo\b/i.test(text)) { input.value = ''; resize(); runCommand(text, note); return; }
+  // „!sudo rank“ fängt nur beim König ab. Bei allen anderen ist es eine ganz normale Nachricht.
+  if (/^!\s*sudo\b/i.test(text) && (ownerMode || !isRank(text))) { input.value = ''; resize(); runCommand(text, note); toBottom(); return; }
   const blk = ruleFor(myName);
   if (blk?.k === 'mute') return note(`Du bist stumm geschaltet${blk.until ? ' bis ' + untilText(blk.until) : ''}.`);
   if (!allow('me', 5)) return note('Nicht so schnell. Warte ein paar Sekunden.');
@@ -789,7 +790,7 @@ input.addEventListener('keydown', e => {
 });
 input.addEventListener('input', () => {
   resize();
-  if (input.value && Date.now() - lastTyping > 2000) { lastTyping = Date.now(); publish({t:'typing'}); }
+  if (input.value && !(ownerMode && input.value.startsWith('!')) && Date.now() - lastTyping > 2000) { lastTyping = Date.now(); publish({t:'typing'}); }
 });
 
 /* ---------- Moderation (Admin) ---------- */
@@ -846,7 +847,7 @@ async function announceOwner(){
   publish({t:'owner', ...d}, 1, {topic: topic + '/o', retain: true});
 }
 setInterval(announceOwner, 60000);
-function showRole(){ $('ownerBox').hidden = !ownerMode; $('roleText').textContent = ownerMode ? 'Du bist der Besitzer.' : 'Du bist Co-Admin.'; }
+function showRole(){ $('ownerBox').hidden = !ownerMode; $('roleText').textContent = ownerMode ? 'Du bist der König (Besitzer).' : 'Du bist Operator (Co-Admin).'; if (myName) paintMe(); }
 const untilText = u => new Date(u).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + ' Uhr';
 
 function enforceSelf(){
@@ -996,7 +997,7 @@ $('admSend').onclick = async () => {
   seenAnn.add(JSON.parse(body).n); note('Admin: ' + text, 'megafon');
   publish({t:'announce', body, sig}); $('admText').value = '';
 };
-$('admLockBtn').onclick = () => { adminKey = null; reviewKey = null; ownerMode = false; $('conWrap').hidden = true; $('revList').textContent = ''; forgetAdmin(); $('admTools').hidden = true; $('admLock').hidden = false; };
+$('admLockBtn').onclick = () => { adminKey = null; reviewKey = null; ownerMode = false; $('conWrap').hidden = true; $('revList').textContent = ''; forgetAdmin(); $('admTools').hidden = true; $('admLock').hidden = false; if (myName) paintMe(); };
 $('adminBtn').onclick = () => { membersAt = 0; $('adm').hidden = false; if (!adminKey) $('admCode').focus(); else { renderAdmin(); fillMeta(); } };
 $('admBack').onclick = () => { $('adm').hidden = true; };
 
@@ -1786,6 +1787,10 @@ $('pmBar').addEventListener('submit', e => {
   e.preventDefault();
   const text = $('pmText').value.trim();
   if (!text) return;
+  if (ownerMode && /^!\s*sudo\b/i.test(text)) { // bleibt bei dir, geht nicht an die andere Person
+    $('pmText').value = '';
+    runCommand(text, t => { plog.append(el('note', t)); plog.scrollTop = plog.scrollHeight; }); return;
+  }
   if (!allow('me', 5)) return alert('Nicht so schnell. Warte ein paar Sekunden.');
   $('pmText').value = ''; pmSay(text);
 });
@@ -1841,9 +1846,13 @@ async function ownerCmd(path, command, files, signKey = adminKey, wait){
 }
 
 /* ---------- Notbremse und Konsole ---------- */
-const isBrake = t => t.toLowerCase().trim().replace(/^!/, '').trim().replace(/\s+/g, ' ') === 'sudo emergency brake';
+const sudoCmd = t => t.toLowerCase().trim().replace(/^!/, '').trim().replace(/\s+/g, ' ');
+const isBrake = t => sudoCmd(t) === 'sudo emergency brake';
+const isRank = t => sudoCmd(t) === 'sudo rank';
+const myRank = () => ownerMode ? 'König' : adminKey ? 'Operator' : 'Mitglied';
 async function runCommand(text, say){
-  if (['hilfe', 'help'].includes(text.toLowerCase().trim())) return say('Befehle: !sudo emergency brake = Notbremse (schaltet den ganzen Server ab)');
+  if (['hilfe', 'help'].includes(text.toLowerCase().trim())) return say('Befehle: !sudo rank = dein Rang (siehst nur du) · !sudo emergency brake = Notbremse (schaltet den ganzen Server ab)');
+  if (isRank(text)) return say(`Dein Rang: ${myRank()} (das siehst nur du)`);
   if (!isBrake(text)) return say('Unbekannter Befehl.');
   if (!ownerMode || !adminKey) return say('Das darf nur der Besitzer.');
   if (!ownServer()) return say('Hier gibt es keinen eigenen Server.');
@@ -2019,6 +2028,7 @@ $('me').onclick = openInfo;
 function paintMe(){
   const [n, code] = splitName(myName);
   $('profName').textContent = n; $('profCode').textContent = code;
+  $('profRank').textContent = 'Rang: ' + myRank();
   $('profAv').replaceChildren(face(cfg.av, myName || '?', 'av'));
   $('tabAv').replaceChildren(face(cfg.av, myName || '?', 'av'));
   for (const b of $('avRow').children) b.classList.toggle('on', b.dataset.av === cfg.av);
