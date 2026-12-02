@@ -194,9 +194,11 @@ form#pmBar[hidden],#pmAll[hidden],#pmWhy[hidden],#pmReqWrap[hidden],#pmBlockedWr
 .note.warn{background:#fff3cd;color:#7a4b00;font-weight:600}
 /* ===== Neues Design: Zeichnungen, Glas-Leiste, hell und dunkel ===== */
 :root,:root[data-theme=dark]{--page:#000;--card:#1c1c1e;--bar:#111113;--field:#242427;--line:#ffffff17;--text:#f2f2f4;--muted:#9a9aa3;--accent:#2fd37a;--on:#04210f;--danger:#ff5d55;--nl:70%;
- --glass:rgba(38,38,41,.66);--glassline:#ffffff24;--shine:#ffffff1f;--pill:rgba(0,0,0,.55);--note:rgba(32,32,35,.9);color-scheme:dark}
+ --glass:rgba(38,38,41,.66);--glassline:#ffffff24;--shine:#ffffff1f;--pill:rgba(0,0,0,.55);--note:rgba(32,32,35,.9);color-scheme:dark;
+ --wa-bg:#0b141a;--wa-head:#1f2c34;--wa-line:#ffffff14;--wa-accent:#00a884;--wa-bubble:#005c4b;--wa-chip:#ffffff14}
 :root[data-theme=light]{--page:#f2f2f7;--card:#fff;--bar:#f6f6f6;--field:#fff;--line:#00000017;--text:#111b21;--muted:#667781;--accent:#00805f;--on:#fff;--danger:#d93a32;--nl:32%;
- --glass:rgba(255,255,255,.66);--glassline:#00000014;--shine:#ffffffd0;--pill:rgba(0,0,0,.08);--note:rgba(255,255,255,.92);color-scheme:light}
+ --glass:rgba(255,255,255,.66);--glassline:#00000014;--shine:#ffffffd0;--pill:rgba(0,0,0,.08);--note:rgba(255,255,255,.92);color-scheme:light;
+ --wa-bg:#ece5dd;--wa-head:#f0f2f5;--wa-line:#00000014;--wa-accent:#008069;--wa-bubble:#d9fdd3;--wa-chip:#00000010}
 html,body{background:var(--bar);color:var(--text)}
 .ic{width:1.35em;height:1.35em;flex:none;vertical-align:-.3em;overflow:visible}
 .ic.gross{width:26px;height:26px}
@@ -408,6 +410,35 @@ table.plan{width:100%;border-collapse:separate;border-spacing:3px;table-layout:f
 .spielBild{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;color:#fff;flex:none}.spielBild .ic{width:34px;height:34px}
 .spielText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .preis{flex:none;align-self:flex-start;font-size:12px;font-weight:700;background:#8883;border-radius:999px;padding:3px 10px}
+/* ===== WhatsApp-Look für persönliche Einstellungen (Du) und Channel-Einstellungen (Gruppeninfo/Admin-Kontrolle) ===== */
+#info,#adm{--page:var(--wa-bg);--card:var(--wa-head);--bar:var(--wa-head);--field:var(--wa-chip);--accent:var(--wa-accent);--on:#fff;--line:var(--wa-line)}
+#paneSet{background:var(--wa-bg);--card:var(--wa-head);--field:var(--wa-chip);--accent:var(--wa-accent);--on:#fff;--line:var(--wa-line)}
+#home:has(#paneSet:not([hidden])) header{background:var(--wa-head);border-bottom:1px solid var(--wa-line)}
+/* ===== WhatsApp-Look für die Spiele-Übersicht, den Warteraum, das Spielende und die Werkbank ===== */
+#spiele,#lobby{background:var(--wa-bg)}
+#spiele .vbody,#lobby .vbody{color:var(--text)}
+#spiele .grp,#lobby .grp{background:none;border-radius:0;padding:0;box-shadow:none}
+#spiele .kontoKarte{background:var(--wa-head);border-radius:16px;padding:12px 16px}
+#spiele .kontoZahl{color:var(--wa-accent)}
+#spiele .spielKarte{border-bottom:1px solid var(--wa-line);padding:12px 2px}
+#spiele .spielKarte:last-child{border-bottom:0}
+#spiele .spielBild{border-radius:50%}
+#spiele .spielText .teamName{font-weight:600;font-size:16px}
+#spiele .spielText .klein{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#spiele .preis{background:var(--wa-accent);color:#fff}
+#spiele .schnell .act{border-radius:999px;background:var(--wa-accent);color:#fff}
+#spiele .schnell .act.ghost{background:none;color:var(--wa-accent);border:1.5px solid var(--wa-accent)}
+#spiele #offen .grp{background:var(--wa-chip);border-radius:14px;padding:10px 14px}
+#lobby .grp{background:var(--wa-head);border-radius:18px;padding:16px}
+#lobby .person{background:var(--wa-chip)}
+#lobby .act{border-radius:999px;background:var(--wa-accent);color:#fff}
+.spielEnde .grp{background:var(--wa-bubble);color:var(--text);border-radius:4px 18px 18px 18px;box-shadow:0 2px 10px #0004}
+.spielEnde .act{background:var(--wa-accent);color:#fff}
+.spielEnde .act.ghost{background:none;color:var(--wa-accent);border:1.5px solid var(--wa-accent)}
+.werkbank .grp{background:var(--wa-head);border-radius:18px}
+.werkbank .zeile{border-bottom:1px solid var(--wa-line);padding-bottom:10px}
+.werkbank .act{border-radius:999px;background:var(--wa-accent);color:#fff}
+.werkbank .act.ghost{background:none;color:var(--wa-accent);border:1.5px solid var(--wa-accent)}
 /* Spielfenster */
 .spielFenster{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;background:#101015;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 .spielLeiste{display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 6px calc(14px + env(safe-area-inset-left));background:#1b1b22;flex:none}
@@ -454,12 +485,16 @@ table.plan{width:100%;border-collapse:separate;border-spacing:3px;table-layout:f
 .balken3d .zahlen{font-size:12px;font-weight:600;text-shadow:0 1px 3px #000}
 .autsch{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 30px #e5484d;opacity:0}
 .zonenInfo{position:absolute;right:10px;top:8px;max-width:46%;font-size:12px;text-align:right;background:#0008;border-radius:10px;padding:4px 10px;pointer-events:none;z-index:2}.zonenInfo:empty{display:none}.zonenInfo.warn{background:#8b2bc4dd;font-weight:700}
-.leisteKlotz{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:4px;max-width:calc(100% - 16px);overflow-x:auto;background:#0008;border-radius:14px;padding:5px;z-index:2}
-.leisteKlotz .fach{position:relative;flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:2px solid transparent;border-radius:10px;background:#ffffff1f;color:#fff;cursor:pointer}
-.leisteKlotz .fach.on{border-color:#fff;background:#ffffff55}
-.wuerfelchen{width:26px;height:26px;border-radius:4px;box-shadow:inset -5px -5px 0 #0003,inset 2px 2px 0 #fff3}
-.leisteKlotz .zahl{position:absolute;right:2px;bottom:0;font-size:11px;font-weight:700;text-shadow:0 1px 3px #000}
-.leerFach{font-size:13px;padding:6px 12px;white-space:nowrap}
+/* Hotbar wie in Minecraft: unten mittig, eckige Fächer statt Pille oben */
+.leisteKlotz{position:absolute;left:50%;top:auto;bottom:calc(94px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:3px;max-width:calc(100% - 16px);overflow-x:auto;background:#00000066;border:2px solid #00000080;border-radius:4px;padding:4px;z-index:2}
+.leisteKlotz .fach{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:2px solid #5b5b5b;border-radius:2px;background:#8b8b8bb3;color:#fff;cursor:pointer;box-shadow:inset 2px 2px 0 #ffffff40,inset -2px -2px 0 #00000040}
+.leisteKlotz .fach.on{border-color:#fff;box-shadow:0 0 0 2px #fff,inset 2px 2px 0 #ffffff40,inset -2px -2px 0 #00000040}
+.wuerfelchen{width:26px;height:26px;border-radius:2px;box-shadow:inset -5px -5px 0 #0003,inset 2px 2px 0 #fff3}
+.leisteKlotz .zahl{position:absolute;right:2px;bottom:0;font-size:11px;font-weight:700;text-shadow:1px 1px 0 #000}
+.leerFach{font-size:13px;padding:6px 12px;white-space:nowrap;color:#fff}
+/* Drei-Punkte-Knopf öffnet das Inventar/Herstellen, wie der Inventar-Zugang in Minecraft */
+.taste.rund.mehr{width:46px;height:46px;background:#6b6b6bcc;border:2px solid #3d3d3d;box-shadow:inset 2px 2px 0 #ffffff40,inset -2px -2px 0 #00000040}
+.taste.rund.mehr .ic{width:22px;height:22px}
 .blockName{position:absolute;left:50%;top:70px;transform:translateX(-50%);font-size:12px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none;z-index:1;white-space:nowrap}
 .blockName~.gross3d.oben{top:96px}
 .abbauBalken{position:absolute;left:50%;top:calc(50% + 20px);width:80px;margin-left:-40px;height:7px;background:#0009;border-radius:5px;overflow:hidden;pointer-events:none;z-index:1}.abbauBalken div{height:100%;width:0;background:#fff}
@@ -476,6 +511,7 @@ table.plan{width:100%;border-collapse:separate;border-spacing:3px;table-layout:f
 <symbol id="i-plan" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.500" rx="3" style="fill:var(--ifill,none)"/><path d="M3.800 10h16.400M8 3v4M16 3v4M7.500 13.500h2.500M14 13.500h2.500M7.500 17h2.500"/></g></symbol>
 <symbol id="i-pad" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.300 7.500h9.400c3 0 4.8 4.200 4.800 8 0 2.300-1.200 3.300-2.500 3.300-1.900 0-2.600-2.800-4.500-2.800h-5c-1.9 0-2.6 2.800-4.5 2.8-1.3 0-2.5-1-2.5-3.3 0-3.800 1.8-8 4.8-8z" style="fill:var(--ifill,none)"/><path d="M7.800 10.500v3.4M6.100 12.200h3.4"/><circle cx="15.6" cy="11.2" r=".7"/><circle cx="17.6" cy="13.2" r=".7"/></g></symbol>
 <symbol id="i-umfrage" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4" style="fill:var(--ifill,none)"/><path d="M8 16.500v-5M12 16.500v-9M16 16.500v-3"/></g></symbol>
+<symbol id="i-mehr" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="19" cy="12" r="2.3"/></g></symbol>
 <symbol id="i-punkt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.8" style="fill:var(--ifill,none)"/><path d="M12 7.3l1.4 2.900 3.200.4-2.300 2.200.6 3.200-2.900-1.600-2.900 1.600.6-3.200-2.3-2.200 3.200-.4z"/></g></symbol>
 <symbol id="i-laden" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.500h14l-1 11.200c-.1.6-.6 1-1.2 1H7.200c-.6 0-1.100-.4-1.200-1z" style="fill:var(--ifill,none)"/><path d="M8.500 10.500V7a3.5 3.5 0 0 1 7 0v3.500"/></g></symbol>
 <symbol id="i-av-eule" viewBox="0 0 40 40"><g fill="none" stroke="#26262b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l6 3.500c4-1.5 8-1.5 12 0L32 8v18c0 7-5.4 11-12 11S8 33 8 26z" style="fill:#a8794f"/><circle cx="14.3" cy="20" r="5.6" style="fill:#fff"/><circle cx="25.7" cy="20" r="5.6" style="fill:#fff"/><circle cx="14.8" cy="20.3" r="2.3" style="fill:#26262b;stroke:none"/><circle cx="25.2" cy="20.3" r="2.3" style="fill:#26262b;stroke:none"/><path d="M20 24l-2.5 3.5 2.5 3 2.5-3z" style="fill:#f4a52c"/></g></symbol>
@@ -536,7 +572,7 @@ LG Henri L</p>
       <h3 id="memTitle"><span class="tile" style="background:#25a85a"><svg class="ic" aria-hidden="true"><use href="#i-gruppe"/></svg></span>Aktive Mitglieder</h3>
       <ul id="members"></ul>
     </div>
-    <footer>V_0_12_11 (© Henri L)<br>© 2026 Henri L</footer>
+    <footer>V_0_17_13 (© Henri L)<br>© 2026 Henri L</footer>
   </div>
   <div id="partyGlow" aria-hidden="true"></div>
   <img id="partyPic" alt="" src="data:image/jpeg;base64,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">
@@ -656,7 +692,7 @@ LG Henri L</p>
         </div><h3><span class="tile" style="background:#7c7c85"><svg class="ic" aria-hidden="true"><use href="#i-konsole"/></svg></span>Konsole (nur Besitzer)</h3><div class="grp"><pre id="conOut"></pre><form id="conForm"><input id="conIn" placeholder="Befehl eingeben" aria-label="Befehl" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></form></div></div>
       <h3><span class="tile" style="background:#8e5cf7"><svg class="ic" aria-hidden="true"><use href="#i-regeln"/></svg></span>Regeln</h3><div class="grp"><button class="act" id="rulesBtn">Regeln ansehen und Zustimmung ändern</button></div>
       <button class="act ghost" id="genReset" style="display:block;margin-top:22px"><svg class="ic" aria-hidden="true"><use href="#i-neu"/></svg> Zurücksetzen</button>
-      <p class="verTag">V_0_12_11 (© Henri L)</p>
+      <p class="verTag">V_0_17_13 (© Henri L)</p>
     </div>
     <nav aria-label="Hauptmenü"><button id="tabChats"><svg class="ic" aria-hidden="true"><use href="#i-chats"/></svg><span>Chats</span></button><button id="tabPriv"><svg class="ic" aria-hidden="true"><use href="#i-schloss"/></svg><span>Privat</span><i id="privBadge" class="badge" hidden></i></button><button id="tabClass"><svg class="ic" aria-hidden="true"><use href="#i-gruppe"/></svg><span>Klassenchat</span></button><button id="tabSet"><span class="tabav" id="tabAv"></span><span>Du</span></button></nav>
   </div>
@@ -1070,6 +1106,7 @@ async function verifyWith(jwk, body, sig){
 }
 const verifySig = async (body, sig) => await verifyWith(OWNER_PUB, body, sig) || await verifyWith(ADMIN_PUB, body, sig);
 const SERVER_WRAP = {"salt":"XosWqakPx3442qgrGokgYw==","iv":"/gvufl+2brCsOIS5","data":"3cCWWdBPu5mMocq2qk9NgdTAdtFLENcHy0xxqxRUiXVf4elQ768z+xQ23xMv7WakmF/T9ACACpeUCp+/Gty/KgKJE14NYSl5jI7BLop8ah4Bnv8Ir+9s+jM+4DfdWYnORCkPBsuyEkLUB9Opzfz8SNsBunBA+Q1y+fa2rOJgLnn81rzmH/QTwv9bzeiXLxc/QRR4MO5RrofjMA=="}; // Besitzer (Anmeldung als „Server“)
+const KING_RECOVERY_WRAP = {"salt":"2SWpPo+OC7tmk0V0Sg/XsQ==","iv":"d+7nZIfUkLi6jxvb","data":"3TS9VV0GvJrdBKOr8wF1cyKqw4feZq8i7tVenavD8006XIsmhrt59iRbsALlIuBvbIMgtFSQNR1MI6OgRxe2aM1JtvRzY88T8U0LCaG5x6Mxn7f8qc8JA/5P09y9eeNU1gBUTS4eM6fQpf3fjxbUc4fU1//RUJP1+rlJMKnxJk5kNihDy1Gv8f4D0d+9qaw5+ZFumVdhF1RDaA=="}; // Nur für „sudo psw forgot king FR_FR“ am Server, nicht für den Chat
 const OWNER_PUB = {"kty":"EC","crv":"P-256","x":"vWGEo-8o1I-z8gG6DqFbY9k7mxUQ161IzwhGhcWPeSs","y":"FHAkV0sqpq1w__ek6Hdof5YrwDKUNBfaHtj7tG2MfrE"};
 const REVIEW_PUB = 'gUYwGNsyrP-TyuFHIjI2RwopcAlNG_H9a40NBjfHzE4.dLRBvWiaw6PPA-MQxzT2u2wJniNklVcMr4E06TxJfIQ';
 const REVIEW_WRAP = {"salt": "sWAQySJibFVzKHFq6jx61A==", "iv": "3/+8TFHhZxf6acjp", "data": "+ufsvNFfLXI90CzANFM8tXRwkNBitrKqN+dKvoNx/aFM1bIoO39N2RttRGR7ril5Ec1OEFtot1G/a6Ox8EoN/hR6Y3Hayoa3IF9Pg/WFfbUQOseH2aiVfKjDr1PKYAoG8TWKGOtFwFSE86VjGqqhUWwHeavK3ZU0ArlZs9OYaZpHKmZ/9o81r92zT4WdGnHW8opeiGw+euzQfQ=="}; // Prüfschlüssel, nur mit dem Server-Passwort
@@ -1695,6 +1732,7 @@ async function doLogin(){
   const n = $('nameInput').value.replace(/#/g,'').trim();
   let pw = $('pwInput').value;
   if (!n || pw.length < 6) return fail('Gib einen Namen und mindestens 6 Zeichen als Passwort ein.');
+  if (n.toLowerCase() === 'random') return fail('„random“ ist reserviert (wegen !sudo entity override random) und kann nicht als Profilname verwendet werden.');
   busy = true; fail('');
   let tag = await makeTag(n, pw);
   const pkey = 'chat-profile:' + SECRET + ':' + n.toLowerCase(), saved = store.get(pkey);
@@ -2226,6 +2264,13 @@ async function cmdPointsGive(name, nStr){
   publish({t: 'points'});
   return `${amount > 0 ? '+' : ''}${amount} Punkte für ${nameOnly(p.name)}.`;
 }
+/* --- entity: Punkte-Boost (override), löschen (delete) und zurückholen (get_back/restore) – nur Besitzer --- */
+async function cmdEntity(action, ziel, okText){
+  const body = ziel.toLowerCase() === 'all' ? {action, to: 'all'} : {action, name: ziel};
+  try { await signedPost('/api/points', 'points', body); } catch (e) { return clubFail(e); }
+  publish({t: 'points'});
+  return okText;
+}
 /* --- Sperren oder stumm schalten per Befehl (dauerhaft, mit optionalem Grund) --- */
 async function cmdModerate(kind, nameQuery, grund){
   const t = await findTarget(nameQuery);
@@ -2237,7 +2282,8 @@ async function cmdModerate(kind, nameQuery, grund){
 function cmdHelp(){
   const z = ['!sudo rank – dein Rang (siehst nur du)', '!sudo points show – deine Punkte (siehst nur du)'];
   if (adminKey) z.push('!sudo ban Name [Grund] – sperren', '!sudo mute Name [Grund] – stumm schalten', '!sudo points give Name Anzahl – Punkte geben');
-  if (ownerMode) z.push('!sudo emergency brake – Notbremse (schaltet den ganzen Server ab)', '!sudo open https://… – Adresse im Chromebook-Browser öffnen');
+  if (ownerMode) z.push('!sudo emergency brake – Notbremse (schaltet den ganzen Server ab)', '!sudo open https://… – Adresse im Chromebook-Browser öffnen',
+    '!sudo entity override Name|random – 24h unendlich Punkte (Pirate Token)', '!sudo entity delete Name|all – Konto löschen', '!sudo entity get_back Name|all – gelöschtes Konto zurückholen');
   return z.join('\n');
 }
 function openCmdMenu(){
@@ -2280,6 +2326,34 @@ async function runCommand(text, say, fromConsole){
     if (!ownerMode || !adminKey) return say('Das darf nur der Besitzer.');
     if (!ownServer()) return say('Hier gibt es keinen eigenen Server.');
     return say(await openOnChromebook(raw.slice(5)));
+  }
+  if (low === 'entity' || low === 'entity override' || low === 'entity delete' || low === 'entity get_back')
+    return say('So: !sudo entity override Name|random  /  !sudo entity delete Name|all  /  !sudo entity get_back Name|all');
+  if (low.startsWith('entity override ')) {
+    if (!ownerMode || !adminKey) return say('Das darf nur der Besitzer.');
+    let ziel = raw.slice(16).trim();
+    if (ziel.toLowerCase() === 'random') {
+      const online = [...new Set([...peers.values()].map(p => p.name))].filter(n => n && n.toLowerCase() !== myName?.toLowerCase());
+      if (!online.length) return say('Gerade ist niemand sonst online, den „random“ auswählen könnte.');
+      ziel = online[Math.floor(Math.random() * online.length)];
+    }
+    return say(await cmdEntity('override', ziel, `${nameOnly(ziel)} hat jetzt 24h lang unendlich viele Punkte (Pirate Token).`));
+  }
+  if (low.startsWith('entity delete ')) {
+    if (!ownerMode || !adminKey) return say('Das darf nur der Besitzer.');
+    const ziel = raw.slice(14).trim();
+    if (ziel.toLowerCase() === 'all') {
+      if (!confirm('WIRKLICH ALLE Konten löschen? Mit „!sudo entity get_back all“ kannst du alle zurückholen.')) return say('Abgebrochen.');
+      return say(await cmdEntity('delete', 'all', 'Alle Konten gelöscht.'));
+    }
+    if (!confirm(`Konto „${ziel}“ wirklich löschen? Mit „!sudo entity get_back ${ziel}“ kannst du es zurückholen.`)) return say('Abgebrochen.');
+    return say(await cmdEntity('delete', ziel, `Konto „${nameOnly(ziel)}“ gelöscht.`));
+  }
+  if (low.startsWith('entity get_back ')) {
+    if (!ownerMode || !adminKey) return say('Das darf nur der Besitzer.');
+    const ziel = raw.slice(16).trim();
+    if (ziel.toLowerCase() === 'all') return say(await cmdEntity('restore', 'all', 'Alle gelöschten Konten sind zurück.'));
+    return say(await cmdEntity('restore', ziel, `Konto „${nameOnly(ziel)}“ ist zurück.`));
   }
   if (!isBrake(text)) return say('Unbekannter Befehl. Tippe !sudo für die Liste.');
   if (!ownerMode || !adminKey) return say('Das darf nur der Besitzer.');
@@ -3661,7 +3735,11 @@ function controls3d(ctx, E, o = {}){
       look.x += (e.clientX - d[0]) * k; look.y += (e.clientY - d[1]) * k; d[0] = e.clientX; d[1] = e.clientY;
     });
     for (const t of ['pointerup', 'pointercancel']) ctx.on(c, t, e => drags.delete(e.pointerId));
+    const mausLos = () => { ctx.held.maus1 = ctx.held.maus2 = false; }; // Sicherheitsnetz: Maustaste darf nie hängen bleiben
     ctx.on(window, 'mouseup', e => { ctx.held[e.button === 2 ? 'maus2' : 'maus1'] = false; });
+    ctx.on(window, 'pointerup', mausLos); // manche Browser liefern unter Pointer-Lock kein zuverlässiges mouseup
+    ctx.on(window, 'blur', mausLos); // Tab/Fenster verliert den Fokus, während die Taste gedrückt war
+    ctx.on(document, 'pointerlockchange', () => { if (!locked_()) mausLos(); }); // Maus-Sperre endet unerwartet (z. B. Esc)
     ctx.on(document, 'mousemove', e => { if (locked_()) { look.x += clamp(e.movementX, -200, 200); look.y += clamp(e.movementY, -200, 200); } });
     ctx.on(c, 'contextmenu', e => e.preventDefault());
     ctx.cleanup(() => { if (locked_()) document.exitPointerLock?.(); });
@@ -4309,7 +4387,8 @@ GAMES.klotz = {name: 'Klotzwelt', text: 'Eine gemeinsame Welt aus Würfeln: abba
     ctx.cleanup(keep_); ctx.every(4000, keep_);
     /* Oberfläche */
     const c = controls3d(ctx, E, {stick: true, look: true, keys: {Space: 'sprung', KeyQ: 'abbau', KeyE: 'setzen', KeyC: 'herstellen'}, help: 'WASD laufen · einmal klicken für Maus-Steuerung · Linksklick abbauen · Rechtsklick setzen · Leertaste springen · C herstellen · 1–9 Blockwahl · Esc gibt die Maus frei'});
-    c.add('Herstellen', 'herstellen', 'klein'); c.add('Abbauen', 'abbau', 'rund'); c.add('Setzen', 'setzen', 'rund'); c.add('Sprung', 'sprung', 'rund gas');
+    const invBtn = c.add('', 'herstellen', 'rund mehr'); invBtn.append(ico('mehr')); invBtn.setAttribute('aria-label', 'Inventar und Herstellen öffnen');
+    c.add('Abbauen', 'abbau', 'rund'); c.add('Setzen', 'setzen', 'rund'); c.add('Sprung', 'sprung', 'rund gas');
     const cross = el('fadenkreuz'), bar = el('leisteKlotz'), prog = el('abbauBalken'), big = el('gross3d oben', 'Die Welt wird geladen …'), craft = el('werkbank'), name = el('blockName');
     prog.append(el('')); craft.hidden = true; ctx.stage.append(cross, prog, bar, name, big, craft);
     const have = () => creative ? BL.map((b, i) => i).filter(i => i && i !== 8) : Object.keys(inv).map(Number).filter(i => inv[i] > 0 && BL[i]);
